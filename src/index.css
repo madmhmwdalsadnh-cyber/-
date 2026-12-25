@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --studio-paper: #f7f3eb;
+  --studio-table: #ece5d6;
+  --studio-sheet: #ffffff;
+  --studio-ink: #1c2434;
+  --studio-ink-muted: #5a6272;
+  --studio-border: #d9d0be;
+  --studio-coral: #d9482e;
+  --studio-coral-hover: #be3b24;
+  --studio-teal: #0e8275;
+  --studio-gold: #c98a18;
+  --font-display: 'Changa', sans-serif;
+  --font-body: 'Readex Pro', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    background-color: var(--studio-paper);
+    color: var(--studio-ink);
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--studio-coral);
+    outline-offset: 2px;
+  }
+}
+
+.studio-grain {
+  background-color: var(--studio-paper);
+  background-image:
+    radial-gradient(rgba(28, 36, 52, 0.03) 1px, transparent 0),
+    radial-gradient(rgba(217, 72, 46, 0.025) 1px, transparent 0);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+.studio-card {
+  background-color: var(--studio-sheet);
+  border: 1px solid var(--studio-border);
+  box-shadow: 0 1px 2px rgba(28, 36, 52, 0.04), 0 8px 24px rgba(28, 36, 52, 0.05);
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(28, 36, 52, 0.18);
+  border-radius: 999px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(28, 36, 52, 0.32);
+}
+
+@keyframes risha-pop {
+  0% {
+    transform: scale(0.96) translateY(6px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes risha-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.animate-risha-pop {
+  animation: risha-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-risha-shake {
+  animation: risha-shake 220ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-risha-pop,
+  .animate-risha-shake {
+    animation: none;
+  }
+}

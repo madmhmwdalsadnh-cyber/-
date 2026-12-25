@@ -1,0 +1,6 @@
+{
+  "name": "ريشة — لعبة الرسم والتخمين",
+  "description": "لعبة رسم وتخمين أونلاين باللغة العربية مع غرف خاصة وعشوائية ودردشة للتخمين ونمط الرسم الحر ومتجر الكوينات لتخصيص الملف الشخصي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

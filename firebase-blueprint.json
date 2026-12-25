@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile with coins, purchased shop styles, equipped cosmetics, and lifetime statistics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Display nickname shown in rooms and chat.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Virtual coin balance earned from playing and spent in the shop."
+        },
+        "totalWins": {
+          "type": "integer",
+          "description": "Number of matches finished in 1st place."
+        },
+        "totalGames": {
+          "type": "integer",
+          "description": "Total completed multiplayer matches."
+        },
+        "totalCorrectGuesses": {
+          "type": "integer",
+          "description": "Total correct Arabic words guessed."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative lifetime score across completed matches."
+        },
+        "ownedItems": {
+          "type": "array",
+          "description": "Bounded list of unlocked cosmetic item IDs (max 80)."
+        },
+        "equipped": {
+          "type": "object",
+          "description": "Map of equipped cosmetic item IDs (avatar, frame, banner, bubble, title, brush)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "nickname",
+        "coins",
+        "totalWins",
+        "totalGames",
+        "totalCorrectGuesses",
+        "totalScore",
+        "ownedItems",
+        "equipped",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, PII-free player leaderboard entry displaying top scores and equipped cosmetics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Player public display nickname.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "totalWins": {
+          "type": "integer",
+          "description": "Total matches won."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative score."
+        },
+        "avatarId": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "frameId": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "titleId": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "nickname",
+        "totalWins",
+        "totalScore",
+        "avatarId",
+        "frameId",
+        "titleId",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only player profile storing coins, unlocked styles, equipped cosmetics, and match stats."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public PII-free leaderboard entries sorted by totalScore."
+    }
+  }
+}

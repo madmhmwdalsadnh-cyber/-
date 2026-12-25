@@ -1,0 +1,169 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidEquipped(eq) {
+      return eq is map
+        && eq.keys().hasAll(['avatar', 'frame', 'banner', 'bubble', 'title', 'brush'])
+        && eq.keys().hasOnly(['avatar', 'frame', 'banner', 'bubble', 'title', 'brush'])
+        && eq.avatar is string && eq.avatar.size() > 0 && eq.avatar.size() <= 48
+        && eq.frame is string && eq.frame.size() > 0 && eq.frame.size() <= 48
+        && eq.banner is string && eq.banner.size() > 0 && eq.banner.size() <= 48
+        && eq.bubble is string && eq.bubble.size() > 0 && eq.bubble.size() <= 48
+        && eq.title is string && eq.title.size() > 0 && eq.title.size() <= 48
+        && eq.brush is string && eq.brush.size() > 0 && eq.brush.size() <= 48;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'nickname',
+          'coins',
+          'totalWins',
+          'totalGames',
+          'totalCorrectGuesses',
+          'totalScore',
+          'ownedItems',
+          'equipped',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'nickname',
+          'coins',
+          'totalWins',
+          'totalGames',
+          'totalCorrectGuesses',
+          'totalScore',
+          'ownedItems',
+          'equipped',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 24
+        && data.coins is int && data.coins >= 0 && data.coins <= 10000000
+        && data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000
+        && data.totalGames is int && data.totalGames >= 0 && data.totalGames <= 1000000
+        && data.totalCorrectGuesses is int && data.totalCorrectGuesses >= 0 && data.totalCorrectGuesses <= 1000000
+        && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 100000000
+        && data.ownedItems is list && data.ownedItems.size() >= 1 && data.ownedItems.size() <= 80 && data.ownedItems[0] is string
+        && isValidEquipped(data.equipped)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'userId',
+          'nickname',
+          'totalWins',
+          'totalScore',
+          'avatarId',
+          'frameId',
+          'titleId',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'nickname',
+          'totalWins',
+          'totalScore',
+          'avatarId',
+          'frameId',
+          'titleId',
+          'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 24
+        && data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000
+        && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 100000000
+        && data.avatarId is string && data.avatarId.size() > 0 && data.avatarId.size() <= 48
+        && data.frameId is string && data.frameId.size() > 0 && data.frameId.size() <= 48
+        && data.titleId is string && data.titleId.size() > 0 && data.titleId.size() <= 48
+        && data.updatedAt is timestamp;
+    }
+
+    // Owner-only private profile document
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname',
+          'coins',
+          'totalWins',
+          'totalGames',
+          'totalCorrectGuesses',
+          'totalScore',
+          'ownedItems',
+          'equipped',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public PII-free leaderboard (read requires positive totalScore bound or owned doc)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && resource.data.totalScore >= 0;
+      allow list: if resource.data.totalScore >= 0;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname',
+          'totalWins',
+          'totalScore',
+          'avatarId',
+          'frameId',
+          'titleId',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
